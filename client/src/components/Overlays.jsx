@@ -90,6 +90,18 @@ export function IncomingCallSheet() {
     return () => clearInterval(id);
   }, [incoming]);
 
+  useEffect(() => {
+    if (!incoming || phase !== 'idle') return undefined;
+    const ringtone = new Audio('/sounds/friendly-pop.wav');
+    ringtone.loop = true;
+    ringtone.volume = 0.55;
+    ringtone.play().catch(() => {}); // Autoplay can be blocked until the user interacts with the page.
+    return () => {
+      ringtone.pause();
+      ringtone.currentTime = 0;
+    };
+  }, [incoming, phase]);
+
   if (!incoming || phase !== 'idle') return null;
   const { from } = incoming;
   return (

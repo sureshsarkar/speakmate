@@ -113,6 +113,10 @@ Browsers share `localStorage` per origin, so open two *different* profiles (or o
 
 Everything is configured through environment variables. See [`server/.env.example`](server/.env.example) (fully commented) and [`client/.env.example`](client/.env.example).
 
+### Search indexing
+
+The public landing, help and community-guidelines pages are indexable. Account, call, profile and admin routes are marked `noindex` and excluded in `robots.txt`. The client build writes `dist/robots.txt`; it also creates `dist/sitemap.xml` when `VITE_SITE_URL` (recommended) or the Vercel production URL environment variable is available. Set `VITE_SITE_URL=https://your-production-domain` in the frontend deployment environment and rebuild after connecting the final domain. Then add and verify that domain in Google Search Console, submit `/sitemap.xml`, and use URL Inspection to request indexing for the homepage. Search indexing is controlled by Google and can take time; a successful sitemap submission is not a guarantee of inclusion.
+
 | Variable | Purpose |
 |---|---|
 | `MONGODB_URI` | MongoDB connection string |

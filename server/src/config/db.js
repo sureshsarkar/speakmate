@@ -5,12 +5,14 @@ import { logger } from './logger.js';
 let memoryServer = null;
 
 export async function connectDb() {
-  let uri = env.mongoUri;
-  if (!uri && env.useMemoryDb) {
+  let uri;
+  if (env.useMemoryDb) {
     const { MongoMemoryServer } = await import('mongodb-memory-server');
     memoryServer = await MongoMemoryServer.create({ instance: { dbName: 'speakmate' } });
     uri = memoryServer.getUri('speakmate');
     logger.warn('Using in-memory MongoDB (data is lost on restart). Set MONGODB_URI for persistence.');
+  } else {
+    uri = env.mongoUri;
   }
   if (!uri) {
     throw new Error('MONGODB_URI is not set. Set it in server/.env or run `npm run dev:memory` for a throwaway database.');

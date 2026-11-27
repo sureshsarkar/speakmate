@@ -17,7 +17,6 @@ export const useAppStore = create((set, get) => ({
     try {
       const { data } = await api.get('/config');
       applyTheme(data.config.theme);
-      document.title = `${data.config.appName} - Speak English With The World`;
       set({ config: data.config, maintenance: data.config.maintenance, configError: false });
     } catch {
       set({ configError: true });

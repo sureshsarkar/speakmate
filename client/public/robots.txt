@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /guest
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /onboarding
+Disallow: /home
+Disallow: /practice
+Disallow: /history
+Disallow: /favorites
+Disallow: /profile
+Disallow: /settings
+Disallow: /notifications
+Disallow: /admin

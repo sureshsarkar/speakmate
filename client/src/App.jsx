@@ -4,6 +4,7 @@ import { CloudOff } from 'lucide-react';
 import AppShell from './components/AppShell';
 import { CallManager, ConnectionBanner, IncomingCallSheet, MaintenanceScreen, ToastHost } from './components/Overlays';
 import { ErrorBoundary, FullSpinner } from './components/ui';
+import { SEO } from './components/SEO';
 import { api } from './lib/api';
 import { useAppStore } from './store/appStore';
 import { useAuthStore } from './store/authStore';
@@ -74,6 +75,12 @@ function Shell() {
   const ready = useAuthStore((s) => s.ready);
   const user = useAuthStore((s) => s.user);
   const { pathname } = useLocation();
+  const publicPages = {
+    '/': ['SpeakMate – Practice English Speaking with Real People', 'Build English speaking confidence with free, audio-only conversations matched to your level.'],
+    '/help': ['English Speaking Practice Help and Support | SpeakMate', 'Get help with microphone setup, audio calls, English learning resources and SpeakMate support.'],
+    '/guidelines': ['Community Guidelines | SpeakMate', 'Read SpeakMate community rules for safe, respectful, audio-only English practice.'],
+  };
+  const pageMeta = publicPages[pathname];
 
   useEffect(() => {
     useAppStore.getState().loadConfig();
@@ -107,6 +114,7 @@ function Shell() {
 
   return (
     <>
+      <SEO title={pageMeta?.[0]} description={pageMeta?.[1]} index={Boolean(pageMeta)} />
       <CallManager />
       <ConnectionBanner />
       <Routes>
