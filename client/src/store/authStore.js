@@ -5,7 +5,6 @@ import { engine } from '../lib/callEngine';
 import { useAppStore } from './appStore';
 
 const KEY = 'sm_token';
-const REMEMBER = 'sm_remember';
 
 const read = () => {
   try {
@@ -14,12 +13,11 @@ const read = () => {
     return null;
   }
 };
-const write = (token, remember) => {
+// Sessions always persist (localStorage) until the user logs out.
+const write = (token) => {
   try {
-    localStorage.removeItem(KEY);
     sessionStorage.removeItem(KEY);
-    (remember ? localStorage : sessionStorage).setItem(KEY, token);
-    localStorage.setItem(REMEMBER, remember ? '1' : '0');
+    localStorage.setItem(KEY, token);
   } catch {
     /* storage blocked: the session just will not persist */
   }
@@ -44,18 +42,26 @@ export const useAuthStore = create((set, get) => ({
     if (!token) return set({ ready: true });
     try {
       const { data } = await api.get('/auth/me');
+      if (data.token) write(data.token); // renewed token (stored for next time; current one stays valid)
       set({ user: data.user, ready: true });
       connectSocket();
     } catch (e) {
-      // network failure: keep the token and let the user retry; auth failure: interceptor already logged out
-      if (!e.response) set({ ready: true });
-      else if (get().token) get().logout();
-      else set({ ready: true });
+      const status = e.response?.status;
+      if (status === 401 || status === 403) {
+        // the interceptor already logged out when the token was rejected
+        if (get().token) get().logout();
+        else set({ ready: true });
+      } else {
+        // Network down, server asleep (free hosting), maintenance or a 5xx: NEVER log the user out for that.
+        // Keep the token and retry shortly.
+        set({ ready: true });
+        setTimeout(() => get().token && !get().user && get().init(), 3000);
+      }
     }
   },
 
-  setSession({ token, user }, remember = true) {
-    write(token, remember);
+  setSession({ token, user }) {
+    write(token);
     set({ token, user, ready: true });
     connectSocket();
   },

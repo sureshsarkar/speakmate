@@ -49,12 +49,15 @@ export const schemas = {
   google: z.object({ credential: z.string().min(20).max(4000), remember: z.boolean().optional() }),
 };
 
-const expiryFor = (remember) => (remember ? '30d' : '1d');
+// Users stay signed in until they log out. The token is long-lived and is renewed
+// every time the app opens (see `me`), so active users effectively never expire.
+const SESSION_TTL = '365d';
+const userToken = (user) => signToken({ kind: 'user', id: user._id, tokenVersion: user.tokenVersion, expiresIn: SESSION_TTL });
 
-async function session(user, remember = true) {
+async function session(user) {
   const s = await getSettings();
   return {
-    token: signToken({ kind: 'user', id: user._id, tokenVersion: user.tokenVersion, expiresIn: expiryFor(remember) }),
+    token: userToken(user),
     user: selfProfile(user, 'user', s.limits),
   };
 }
@@ -182,7 +185,12 @@ export const google = asyncHandler(async (req, res) => {
 
 export const me = asyncHandler(async (req, res) => {
   const s = await getSettings();
-  res.json({ success: true, user: selfProfile(req.actor.doc, req.actor.kind, s.limits) });
+  res.json({
+    success: true,
+    user: selfProfile(req.actor.doc, req.actor.kind, s.limits),
+    // sliding renewal: a fresh long-lived token every time the app opens
+    ...(req.actor.kind === 'user' ? { token: userToken(req.actor.doc) } : {}),
+  });
 });
 
 export const forgotPassword = asyncHandler(async (req, res) => {
@@ -242,7 +250,7 @@ export const changePassword = asyncHandler(async (req, res) => {
   const s = await getSettings();
   res.json({
     success: true,
-    token: signToken({ kind: 'user', id: user._id, tokenVersion: user.tokenVersion, expiresIn: '30d' }),
+    token: userToken(user),
     user: selfProfile(user, 'user', s.limits),
   });
 });

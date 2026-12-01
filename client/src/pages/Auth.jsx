@@ -74,7 +74,6 @@ export function Login() {
   const from = state?.from;
   const setSession = useAuthStore((s) => s.setSession);
   const [form, setForm] = useState({ email: '', password: '' });
-  const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const onGoogle = useGoogle(navigate, from);
@@ -85,8 +84,8 @@ export function Login() {
     setError('');
     setBusy(true);
     try {
-      const { data } = await api.post('/auth/login', { ...form, remember });
-      setSession(data, remember);
+      const { data } = await api.post('/auth/login', form);
+      setSession(data);
       navigate(goAfterAuth(data.user, from), { replace: true });
     } catch (err) {
       setError(errCode(err) === 'EMAIL_NOT_VERIFIED' ? errMsg(err) : errMsg(err, 'Could not sign in'));
@@ -115,12 +114,9 @@ export function Login() {
         <Field label="Password">
           <PasswordInput required autoComplete="current-password" value={form.password} onChange={(v) => setForm({ ...form, password: v })} />
         </Field>
-        <div className="flex items-center justify-between text-sm">
-          <label className="flex items-center gap-2 font-semibold">
-            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-[18px] w-[18px] accent-[rgb(var(--c-secondary))]" />
-            Remember me
-          </label>
-          <Link to="/forgot-password" className="font-bold text-secondary">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="text-xs text-ink/55">You stay signed in until you log out.</span>
+          <Link to="/forgot-password" className="shrink-0 font-bold text-secondary">
             Forgot password?
           </Link>
         </div>
