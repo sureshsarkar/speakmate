@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Info, Phone, PhoneOff, WifiOff, Wrench, X } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
@@ -64,6 +64,17 @@ export function CallManager() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+
+  // Leaving the "call ended" screen any other way than its buttons (Android/PWA back gesture,
+  // address bar) must not leave the call stuck in 'ended', which keeps Call buttons disabled.
+  const wasOnEnded = useRef(false);
+  useEffect(() => {
+    if (pathname === '/practice/ended') wasOnEnded.current = true;
+    else if (wasOnEnded.current) {
+      wasOnEnded.current = false;
+      if (useCallStore.getState().phase === 'ended') engine.reset();
+    }
+  }, [pathname]);
 
   // Block navigation away from live-call screens through the URL bar/back button
   useEffect(() => {

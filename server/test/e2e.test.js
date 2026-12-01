@@ -6,6 +6,9 @@ import { io as ioClient } from 'socket.io-client';
 process.env.USE_MEMORY_DB = 'true';
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'error';
+// Keep the test independent of the developer's server/.env
+process.env.SUPER_ADMIN_EMAIL = 'admin@speakmate.app';
+process.env.SUPER_ADMIN_PASSWORD = 'Admin@12345';
 
 const { connectDb, disconnectDb } = await import('../src/config/db.js');
 const { createApp } = await import('../src/app.js');
@@ -246,6 +249,14 @@ test('next partner ends the call and requeues; partner is told', async () => {
   assert.equal(e.endedByMe, false);
   assert.equal(e.reason, 'skipped');
   await sf.ack('queue:leave');
+});
+
+test('password accounts report hasPassword on /auth/me, and never leak the hash', async () => {
+  const { token } = await makeUser('Irene Pass', 'irene@test.dev');
+  const me = await api('/auth/me', { token });
+  assert.equal(me.status, 200);
+  assert.equal(me.body.user.hasPassword, true);
+  assert.ok(!JSON.stringify(me.body).includes('passwordHash'));
 });
 
 test('admin: login, permissions, dashboard, user management, settings', async () => {

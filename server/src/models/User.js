@@ -45,7 +45,15 @@ const schema = new mongoose.Schema(
     lastSeenAt: Date,
     ...profileFields(),
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      transform: (_doc, ret) => {
+        delete ret.passwordHash;
+        return ret;
+      },
+    },
+  }
 );
 
 schema.index({ displayName: 'text', email: 'text' });

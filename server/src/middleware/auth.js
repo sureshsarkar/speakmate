@@ -20,7 +20,9 @@ export async function resolveActor(token, tz) {
   }
   const Model = payload.kind === 'guest' ? GuestSession : payload.kind === 'user' ? User : null;
   if (!Model) throw unauthorized('Invalid session', 'TOKEN_INVALID');
-  const doc = await Model.findById(payload.sub);
+  // passwordHash is select:false; load it for users so selfProfile can report `hasPassword`
+  // (it is never serialised: see the toJSON transform on the User schema).
+  const doc = await (payload.kind === 'user' ? Model.findById(payload.sub).select('+passwordHash') : Model.findById(payload.sub));
   if (!doc) throw unauthorized('Account not found. Please sign in again.', 'TOKEN_INVALID');
   if (payload.kind === 'user' && (doc.tokenVersion || 0) !== (payload.tv || 0)) {
     throw unauthorized('Your session has expired. Please sign in again.', 'TOKEN_INVALID');
