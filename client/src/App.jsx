@@ -109,7 +109,7 @@ function Shell() {
   }, [user?.publicId, user?.kind]);
 
   if (!config && configError) return <Unreachable />;
-  if (!config) return null;
+  if (!config) return document.getElementById('splash') ? null : <FullSpinner />;
   if (maintenance.enabled && !pathname.startsWith('/admin')) return <MaintenanceScreen message={maintenance.message} />;
 
   return (
