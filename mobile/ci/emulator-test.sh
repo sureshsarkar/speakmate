@@ -10,7 +10,7 @@ fail() {
   adb logcat -d > "$OUT/logcat.txt" 2>/dev/null
   adb exec-out screencap -p > "$OUT/failure.png" 2>/dev/null
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
-  DETAIL=$( { echo "RESULT:"; cat "$OUT/result.txt"; echo "UI TEXT:"; grep -oE 'text="[^"]+"' "$OUT/ui.xml" 2>/dev/null | head -15; echo "LOGCAT:"; grep -E "AndroidRuntime|FATAL|chromium|Capacitor|SpeakMate|ERR_|net::" "$OUT/logcat.txt" | tail -25; } | tr '\n' '|' | cut -c1-3500)
+  DETAIL=$( { echo "RESULT:"; cat "$OUT/result.txt"; echo "UI TEXT:"; grep -oE 'text="[^"]+"' "$OUT/ui.xml" 2>/dev/null | head -15; echo "LOGCAT:"; grep -E "FATAL|com.speakmate|Capacitor|Caused by|Exception|ERR_|net::" "$OUT/logcat.txt" | grep -vE "uiautomator|nativeloader" | tail -30; } | tr '\n' '|' | cut -c1-3500)
   echo "::error title=Android emulator test failed::$DETAIL"
   exit 1
 }
@@ -28,7 +28,7 @@ ok "microphone declared, camera not requested"
 
 adb shell pm grant "$PKG" android.permission.RECORD_AUDIO || fail "could not grant microphone"
 adb logcat -c
-adb shell am start -n "$PKG/.MainActivity" || fail "app did not launch"
+adb shell am start -W -n "$PKG/.MainActivity" | tee "$OUT/start.txt" || fail "app did not launch"
 
 # Free hosting may be asleep: give the site up to ~2 minutes to load in the WebView
 LOADED=0
