@@ -1,15 +1,26 @@
 import { useState } from 'react';
-import { CheckCircle2, Download, MoreVertical, PlusSquare, Share, Smartphone } from 'lucide-react';
+import { CheckCircle2, Download, MoreVertical, PlusSquare, Share, Smartphone, X } from 'lucide-react';
 import { Sheet } from './ui';
 import { isIos, promptInstall, usePwa } from '../lib/pwa';
 import { useAppStore } from '../store/appStore';
 
-/** "Install app" card for the Profile page. Always does something useful. */
-export default function InstallApp() {
+/** Shared install logic: native dialog when the browser offers it, otherwise manual steps. */
+function useInstall() {
   const { canPrompt, installed } = usePwa();
   const toast = useAppStore((s) => s.toast);
   const appName = useAppStore((s) => s.config?.appName) || 'SpeakMate';
   const [help, setHelp] = useState(false);
+  const install = async () => {
+    if (!canPrompt) return setHelp(true);
+    const outcome = await promptInstall();
+    if (outcome === 'accepted') toast(`${appName} is being installed...`, 'success');
+  };
+  return { installed, appName, install, help, setHelp };
+}
+
+/** "Install app" card for the Profile page. Always does something useful. */
+export default function InstallApp() {
+  const { installed, appName, install, help, setHelp } = useInstall();
 
   if (installed) {
     return (
@@ -22,12 +33,6 @@ export default function InstallApp() {
       </section>
     );
   }
-
-  const install = async () => {
-    if (!canPrompt) return setHelp(true);
-    const outcome = await promptInstall();
-    if (outcome === 'accepted') toast(`${appName} is being installed...`, 'success');
-  };
 
   return (
     <>
@@ -44,7 +49,60 @@ export default function InstallApp() {
         </button>
       </section>
 
-      <Sheet open={help} onClose={() => setHelp(false)} title={`Install ${appName}`}>
+      <InstallHelp open={help} onClose={() => setHelp(false)} appName={appName} />
+    </>
+  );
+}
+
+/** Top-of-Home install banner. Hidden once installed, or for 7 days after being dismissed. */
+const DISMISS_KEY = 'sm_install_banner_dismissed';
+const DISMISS_MS = 7 * 24 * 3600 * 1000;
+const dismissedRecently = () => {
+  try {
+    return Date.now() - Number(localStorage.getItem(DISMISS_KEY) || 0) < DISMISS_MS;
+  } catch {
+    return false;
+  }
+};
+
+export function InstallBanner() {
+  const { installed, appName, install, help, setHelp } = useInstall();
+  const [hidden, setHidden] = useState(dismissedRecently);
+  if (installed || hidden) return null;
+  const close = () => {
+    try {
+      localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    } catch {
+      /* ignore */
+    }
+    setHidden(true);
+  };
+  return (
+    <>
+      <section className="flex items-center gap-3 rounded-3xl bg-secondary p-3 pr-2 text-white shadow-card">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-secondary">
+          <Smartphone className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-extrabold leading-tight">Install the {appName} app</p>
+          <p className="text-xs leading-tight text-white/65">Faster access, full-screen, from your home screen.</p>
+        </div>
+        <button onClick={install} className="btn-primary btn-sm shrink-0">
+          <Download className="h-4 w-4" /> Install
+        </button>
+        <button onClick={close} aria-label="Dismiss install banner" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/60 hover:text-white">
+          <X className="h-4 w-4" />
+        </button>
+      </section>
+      <InstallHelp open={help} onClose={() => setHelp(false)} appName={appName} />
+    </>
+  );
+}
+
+function InstallHelp({ open, onClose, appName }) {
+  return (
+    <>
+      <Sheet open={open} onClose={onClose} title={`Install ${appName}`}>
         {isIos() ? (
           <ol className="space-y-3 text-sm">
             <li className="flex items-start gap-3">

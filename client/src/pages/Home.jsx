@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, ChevronRight, Clock, Flame, Mic, PhoneCall, Sparkles, Target, Users } from 'lucide-react';
 import Avatar from '../components/Avatar';
+import { InstallBanner } from '../components/InstallApp';
 import { MicErrorCard } from '../components/Shared';
 import { Badge, EmptyState, LevelBadge, ProgressRing, Skeleton, StatTile } from '../components/ui';
 import { useFetch } from '../hooks';
@@ -51,6 +52,7 @@ export default function Home() {
 
   return (
     <div className="page space-y-5">
+      <InstallBanner />
       <header className="flex items-center gap-3">
         <Link to="/profile">
           <Avatar src={user.avatarUrl} name={user.displayName} size={52} />
