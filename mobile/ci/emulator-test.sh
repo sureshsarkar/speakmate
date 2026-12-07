@@ -5,7 +5,15 @@ APK="${1:?apk path}"
 PKG=com.speakmate.app
 OUT=test-results
 mkdir -p "$OUT"
-fail() { echo "FAIL: $*" | tee -a "$OUT/result.txt"; adb logcat -d > "$OUT/logcat.txt" 2>/dev/null; adb exec-out screencap -p > "$OUT/failure.png" 2>/dev/null; exit 1; }
+fail() {
+  echo "FAIL: $*" | tee -a "$OUT/result.txt"
+  adb logcat -d > "$OUT/logcat.txt" 2>/dev/null
+  adb exec-out screencap -p > "$OUT/failure.png" 2>/dev/null
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  DETAIL=$( { echo "RESULT:"; cat "$OUT/result.txt"; echo "UI TEXT:"; grep -oE 'text="[^"]+"' "$OUT/ui.xml" 2>/dev/null | head -15; echo "LOGCAT:"; grep -E "AndroidRuntime|FATAL|chromium|Capacitor|SpeakMate|ERR_|net::" "$OUT/logcat.txt" | tail -25; } | tr '\n' '|' | cut -c1-3500)
+  echo "::error title=Android emulator test failed::$DETAIL"
+  exit 1
+}
 ok() { echo "PASS: $*" | tee -a "$OUT/result.txt"; }
 
 adb wait-for-device
