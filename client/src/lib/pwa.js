@@ -7,8 +7,11 @@ import { create } from 'zustand';
  */
 let deferred = null;
 
+// The Android app (Capacitor shell) tags its user agent with "SpeakMateApp": it is already "installed".
+const isNativeApp = () => /SpeakMateApp/.test(navigator.userAgent);
+
 const isStandalone = () =>
-  window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  isNativeApp() || window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
 export const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 

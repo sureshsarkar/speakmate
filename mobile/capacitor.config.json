@@ -1,0 +1,17 @@
+{
+  "appId": "com.speakmate.app",
+  "appName": "SpeakMate",
+  "webDir": "www",
+  "server": {
+    "url": "https://speakmate-khaki.vercel.app/home?source=app",
+    "androidScheme": "https",
+    "cleartext": false,
+    "errorPath": "error.html"
+  },
+  "android": {
+    "appendUserAgent": "SpeakMateApp",
+    "backgroundColor": "#F4FBF0",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
