@@ -13,6 +13,13 @@ const isNativeApp = () => /SpeakMateApp/.test(navigator.userAgent);
 const isStandalone = () =>
   isNativeApp() || window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
+/** Where the Android app (APK) is published: the latest GitHub release of this project. */
+export const APK_URL =
+  import.meta.env.VITE_APK_URL || 'https://github.com/sureshsarkar/speakmate/releases/download/android-latest/SpeakMate.apk';
+
+/** True in an Android browser (not inside the app itself): we offer the real Android app there instead of the PWA. */
+export const isAndroidBrowser = () => /android/i.test(navigator.userAgent) && !isNativeApp();
+
 export const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export const usePwa = create((set) => ({

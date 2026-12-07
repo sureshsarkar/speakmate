@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Download, MoreVertical, PlusSquare, Share, Smartphone, X } from 'lucide-react';
 import { Sheet } from './ui';
-import { isIos, promptInstall, usePwa } from '../lib/pwa';
+import { APK_URL, isAndroidBrowser, isIos, promptInstall, usePwa } from '../lib/pwa';
 import { useAppStore } from '../store/appStore';
 
 /** Shared install logic: native dialog when the browser offers it, otherwise manual steps. */
@@ -10,17 +10,33 @@ function useInstall() {
   const toast = useAppStore((s) => s.toast);
   const appName = useAppStore((s) => s.config?.appName) || 'SpeakMate';
   const [help, setHelp] = useState(false);
+  // On Android phones we offer the real Android app (APK) instead of the PWA install.
+  const apk = isAndroidBrowser();
   const install = async () => {
+    if (apk) {
+      downloadApk();
+      return setHelp(true);
+    }
     if (!canPrompt) return setHelp(true);
     const outcome = await promptInstall();
     if (outcome === 'accepted') toast(`${appName} is being installed...`, 'success');
   };
-  return { installed, appName, install, help, setHelp };
+  return { installed, appName, install, help, setHelp, apk };
+}
+
+function downloadApk() {
+  const a = document.createElement('a');
+  a.href = APK_URL;
+  a.download = 'SpeakMate.apk';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 /** "Install app" card for the Profile page. Always does something useful. */
 export default function InstallApp() {
-  const { installed, appName, install, help, setHelp } = useInstall();
+  const { installed, appName, install, help, setHelp, apk } = useInstall();
 
   if (installed) {
     return (
@@ -42,14 +58,14 @@ export default function InstallApp() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-extrabold">Get the {appName} app</p>
-          <p className="text-xs text-white/65">Install it on your phone or computer for one-tap access.</p>
+          <p className="text-xs text-white/65">{apk ? 'Download the Android app for one-tap access.' : 'Install it on your phone or computer for one-tap access.'}</p>
         </div>
         <button onClick={install} className="btn-primary btn-sm shrink-0">
           <Download className="h-4 w-4" /> Install
         </button>
       </section>
 
-      <InstallHelp open={help} onClose={() => setHelp(false)} appName={appName} />
+      <InstallHelp open={help} onClose={() => setHelp(false)} appName={appName} apk={apk} />
     </>
   );
 }
@@ -66,7 +82,7 @@ const dismissedRecently = () => {
 };
 
 export function InstallBanner() {
-  const { installed, appName, install, help, setHelp } = useInstall();
+  const { installed, appName, install, help, setHelp, apk } = useInstall();
   const [hidden, setHidden] = useState(dismissedRecently);
   if (installed || hidden) return null;
   const close = () => {
@@ -84,7 +100,7 @@ export function InstallBanner() {
           <Smartphone className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-extrabold leading-tight">Install the {appName} app</p>
+          <p className="text-sm font-extrabold leading-tight">Install the {appName} {apk ? 'Android ' : ''}app</p>
           <p className="text-xs leading-tight text-white/65">Faster access, full-screen, from your home screen.</p>
         </div>
         <button onClick={install} className="btn-primary btn-sm shrink-0">
@@ -94,16 +110,34 @@ export function InstallBanner() {
           <X className="h-4 w-4" />
         </button>
       </section>
-      <InstallHelp open={help} onClose={() => setHelp(false)} appName={appName} />
+      <InstallHelp open={help} onClose={() => setHelp(false)} appName={appName} apk={apk} />
     </>
   );
 }
 
-function InstallHelp({ open, onClose, appName }) {
+function InstallHelp({ open, onClose, appName, apk }) {
   return (
     <>
       <Sheet open={open} onClose={onClose} title={`Install ${appName}`}>
-        {isIos() ? (
+        {apk ? (
+          <div className="space-y-3 text-sm">
+            <p className="text-ink/70">The {appName} Android app is downloading (<b>SpeakMate.apk</b>).</p>
+            <ol className="space-y-3">
+              <li className="flex items-start gap-3">
+                <Download className="mt-0.5 h-5 w-5 shrink-0 text-secondary" /> <span>When it finishes, tap the download notification (or open <b>Downloads</b>) and open <b>SpeakMate.apk</b>.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <MoreVertical className="mt-0.5 h-5 w-5 shrink-0 text-secondary" /> <span>If Android asks, allow <b>Install unknown apps</b> for your browser, then go back.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-secondary" /> <span>Tap <b>Install</b>, then <b>Open</b>. Allow the microphone on your first call.</span>
+              </li>
+            </ol>
+            <a href={APK_URL} download="SpeakMate.apk" className="btn-primary w-full">
+              <Download className="h-4 w-4" /> Download again
+            </a>
+          </div>
+        ) : isIos() ? (
           <ol className="space-y-3 text-sm">
             <li className="flex items-start gap-3">
               <Share className="mt-0.5 h-5 w-5 shrink-0 text-secondary" /> Open this page in <b>Safari</b> and tap the <b>Share</b> button.
